@@ -1,0 +1,43 @@
+[*] GTKWave layout for the debug tests, opened by make waves in cva5_debug.mak
+@28
+TOP.cva5_debug_sim.clk
+TOP.cva5_debug_sim.rst
+@200
+-Debug Module
+@28
+TOP.cva5_debug_sim.debug_req
+TOP.cva5_debug_sim.debug_halted
+@200
+-gc_unit
+@2024
+^1 gc_state.txt
+TOP.cva5_debug_sim.cpu.gc_unit_block.state[31:0]
+TOP.cva5_debug_sim.cpu.gc_unit_block.next_state[31:0]
+@28
+TOP.cva5_debug_sim.cpu.gc_unit_block.enter_debug_mode
+TOP.cva5_debug_sim.cpu.gc_unit_block.ebreak_to_debug
+TOP.cva5_debug_sim.cpu.gc_unit_block.debug_taken
+TOP.cva5_debug_sim.cpu.gc_unit_block.debug_mode_q
+TOP.cva5_debug_sim.cpu.gc_unit_block.dret
+@22
+TOP.cva5_debug_sim.cpu.gc_unit_block.gc_pc[31:0]
+@28
+TOP.cva5_debug_sim.cpu.gc_unit_block.gc_pc_override
+@200
+-Issue
+@22
+TOP.cva5_debug_sim.cpu.issue.pc[31:0]
+@28
+TOP.cva5_debug_sim.cpu.issue.stage_valid
+TOP.cva5_debug_sim.cpu.gc_unit_block.instruction_issued
+@200
+-csr_unit
+@22
+TOP.cva5_debug_sim.cpu.gen_csrs.csr_unit_block.dpc[31:0]
+TOP.cva5_debug_sim.debug_dcsr[31:0]
+@28
+TOP.cva5_debug_sim.cpu.gen_csrs.csr_unit_block.privilege_level[1:0]
+@200
+-Fetch
+@22
+TOP.cva5_debug_sim.cpu.fetch_block.pc[31:0]
