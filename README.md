@@ -1261,10 +1261,10 @@ CVA5 only implements the spec's *execute address* match (Section 5.2.9), which f
 | `tdata1` | Trigger configuration. Only the `execute` enable bit is stored, the other fields are hard-wired |
 | `tdata2` | The address to match |
 
-The address is compared with the issue-stage PC, because fetch is speculative:
+The address is compared with the decode-stage PC, and the result is registered into the issue stage. The breakpoint is then known before the instruction can issue, and `gc_unit` holds it there:
 
 ```systemverilog
-assign tmatch_hit[i] = tmatch_control[i] & issue_stage.stage_valid & (issue_stage.pc == tmatch_value[i]);
+assign tmatch_hit[i] = tmatch_control[i] & (decode_stage.pc == tmatch_value[i]);
 ```
 
 The resulting `trigger_match` feeds `enter_debug_mode`, so a breakpoint takes the same entry path as a halt request. `dpc` should then hold the matching instruction, not yet executed.
