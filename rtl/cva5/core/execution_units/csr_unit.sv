@@ -647,7 +647,7 @@ end
     //write the ebreak enables, step and prv in debug mode.
     localparam dcsr_t dcsr_mask = '{default:0, ebreakm:1, ebreaks:CONFIG.MODES == MSU, ebreaku:CONFIG.MODES inside {MU, MSU}, step:1, prv:privilege_t'('1)};
 
-    //A written prv the hart does not support falls back to machine mode, like mstatus.mpp
+    //A written prv the hart does not support falls back to machine mode
     dcsr_t dcsr_written;
     always_comb begin
         dcsr_written = (dcsr & ~dcsr_mask) | (updated_csr & dcsr_mask);
@@ -988,6 +988,7 @@ generate if (CONFIG.DEBUG.ENABLE & CONFIG.DEBUG.TRIGGER_ENABLE) begin : gen_csr_
 
     //Trigger comparison result
     logic[CONFIG.DEBUG.NUM_TRIGGERS-1:0] tmatch_hit;
+    logic trigger_pending;
 
     //Write select
     //Trigger registers are only writable in debug mode
@@ -1061,12 +1062,19 @@ generate if (CONFIG.DEBUG.ENABLE & CONFIG.DEBUG.TRIGGER_ENABLE) begin : gen_csr_
     assign tmatch_value_rdata = selected_tmatch_value;
 
     //Breakpoint matching
-    //Matches the issue stage PC, as fetch is speculative and the breakpoint must be taken before execution
-    //gc_unit is responsible for waiting until the issue stage PC is no longer speculative (as with interrupts)
+    //Compares the decode stage PC and registers the result into the issue stage, so the breakpoint is known before the instruction can issue
+    //gc_unit holds the instruction at issue and is responsible for waiting until the issue stage PC is no longer speculative, as with interrupts
     for (genvar i = 0; i < CONFIG.DEBUG.NUM_TRIGGERS; i++) begin : gen_trigger_match
-        assign tmatch_hit[i] = tmatch_control[i] & issue_stage.stage_valid & (issue_stage.pc == tmatch_value[i]);
+        assign tmatch_hit[i] = tmatch_control[i] & (decode_stage.pc == tmatch_value[i]);
     end
-    assign trigger_match = |tmatch_hit;
+
+    always_ff @(posedge clk) begin
+        if (rst)
+            trigger_pending <= 0;
+        else if (issue_stage_ready)
+            trigger_pending <= |tmatch_hit;
+    end
+    assign trigger_match = trigger_pending & issue_stage.stage_valid;
 
 end else begin : gen_no_csr_debug_triggers
     assign tselect_rdata = '0;

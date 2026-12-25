@@ -253,7 +253,7 @@ module gc_unit
                 if (current_privilege == USER_PRIVILEGE)
                     new_exception = is_sfence | is_sret | is_mret;
                 else if (current_privilege == SUPERVISOR_PRIVILEGE)
-                    new_exception = (is_sfence & tvm) | (is_sret & tsr);
+                    new_exception = (is_sfence & tvm) | (is_sret & tsr) | is_mret;
                 new_exception |= is_dret & ~debug_mode_q; //DRET outside debug mode is illegal at any privilege
             end
         end
@@ -275,18 +275,23 @@ module gc_unit
 
     ////////////////////////////////////////////////////
     //GC Operation
+    //A triggering instruction must not issue or trap before debug entry
+    logic trigger_hold;
+    assign trigger_hold = CONFIG.MODES != BARE & CONFIG.DEBUG.ENABLE & trigger_match & ~debug_mode_q;
+
     assign gc.fetch_flush = branch_flush | gc_pc_override;
 
     always_ff @ (posedge clk) begin
         gc_fetch_hold <= next_state inside {PRE_CLEAR_STATE, INIT_CLEAR_STATE, PRE_ISSUE_FLUSH, TLB_CLEAR_STATE, WAIT_WRITE};
-        gc_issue_hold <= next_state inside {PRE_CLEAR_STATE, INIT_CLEAR_STATE, WAIT_NO_EXCEPTION, DBG_TAKEN, PRE_ISSUE_FLUSH, TLB_CLEAR_STATE, WAIT_WRITE};
+        //An illegal GC instruction traps one cycle after it issues, so the next instruction must be held
+        gc_issue_hold <= new_exception | next_state inside {PRE_CLEAR_STATE, INIT_CLEAR_STATE, WAIT_NO_EXCEPTION, DBG_TAKEN, PRE_ISSUE_FLUSH, TLB_CLEAR_STATE, WAIT_WRITE};
         gc_init_clear <= next_state inside {INIT_CLEAR_STATE};
         gc_fetch_ifence <= issue.new_request & is_ifence;
         gc_tlb_flush <= next_state inside {INIT_CLEAR_STATE, TLB_CLEAR_STATE};
     end
     //work-around for verilator BLKANDNBLK signal optimizations
     assign gc.fetch_hold = gc_fetch_hold;
-    assign gc.issue_hold = gc_issue_hold | possible_exception;
+    assign gc.issue_hold = gc_issue_hold | possible_exception | trigger_hold;
     assign gc.init_clear = gc_init_clear;
     assign gc.fetch_ifence = CONFIG.INCLUDE_IFENCE & gc_fetch_ifence;
     assign sfence = '{
