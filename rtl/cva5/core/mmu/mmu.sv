@@ -18,6 +18,7 @@
  *
  * Author(s):
  *             Eric Matthews <ematthew@sfu.ca>
+ * Modified 2026 by Pouya Hatami: ignore discarded replies in an assertion.
  */
 
 module mmu
@@ -183,7 +184,7 @@ module mmu
     ////////////////////////////////////////////////////
     //Assertions
     mmu_spurious_l1_response:
-        assert property (@(posedge clk) disable iff (rst) (mem.rvalid) |-> (state[WAIT_REQUEST_1] | state[WAIT_REQUEST_2]))
+        assert property (@(posedge clk) disable iff (rst) (mem.rvalid & ~discard_data) |-> (state[WAIT_REQUEST_1] | state[WAIT_REQUEST_2]))
         else $error("mmu recieved response without a request");
 
     //TLB request remains high until it recieves a response from the MMU unless
